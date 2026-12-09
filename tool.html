@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sims4 资源录入工具</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-hover: #f7f7f5;
+    --bg-chip: #f1f1ef;
+    --text: #37352f;
+    --text-sub: #73716d;
+    --text-faint: #9b9a97;
+    --border: #ececea;
+    --border-strong: #e3e2de;
+    --accent: #2383e2;
+    --accent-hover: #1a74cc;
+    --warn: #d9730d;
+    --ok: #0f7b6c;
+    --radius: 8px;
+    --radius-sm: 5px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter,
+      "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--font); font-size: 14px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  /* 顶部 */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .top h1 { font-size: 22px; font-weight: 700; }
+  .top .sub { color: var(--text-sub); font-size: 13px; margin-top: 2px; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    appearance: none; font-family: var(--font); font-size: 13px;
+    padding: 8px 14px; border-radius: var(--radius-sm); cursor: pointer;
+    border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--bg-hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--text-sub); }
+  .btn.ghost:hover { background: var(--bg-hover); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* 主布局 */
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: #fff; overflow: hidden;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    background: var(--bg-hover);
+  }
+  .panel-head h2 { font-size: 14px; font-weight: 600; }
+  .panel-body { padding: 16px; }
+
+  /* 粘贴区 */
+  .paste-area textarea {
+    width: 100%; min-height: 180px; resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; line-height: 1.6;
+    padding: 10px 12px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); background: #fff; color: var(--text);
+    outline: none;
+  }
+  .paste-area textarea:focus { border-color: var(--accent); }
+  .paste-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .paste-msg { font-size: 12px; margin-top: 8px; min-height: 18px; }
+  .paste-msg.err { color: #d44c47; }
+  .paste-msg.ok { color: var(--ok); }
+
+  /* 表单 */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .field label {
+    display: block; font-size: 12px; color: var(--text-sub);
+    margin-bottom: 4px; font-weight: 500;
+  }
+  .field label .req { color: #d44c47; }
+  .field input[type="text"],
+  .field select,
+  .field textarea {
+    width: 100%; padding: 7px 10px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    font-family: var(--font); font-size: 13px; color: var(--text);
+    background: #fff; outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(35,131,226,.12);
+  }
+  .field textarea { min-height: 100px; resize: vertical; line-height: 1.6; }
+  .field .hint { font-size: 11px; color: var(--text-faint); margin-top: 3px; }
+
+  /* 封面 */
+  .cover-row { display: flex; gap: 8px; }
+  .cover-row input { flex: 1; }
+  .cover-preview {
+    margin-top: 8px; display: flex; align-items: center; gap: 10px;
+  }
+  .cover-preview img {
+    width: 64px; height: 64px; object-fit: cover;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg-chip);
+  }
+  .cover-meta { font-size: 11px; color: var(--text-faint); word-break: break-all; }
+  .cover-meta.warn { color: var(--warn); }
+
+  /* 预览 */
+  .preview-pre {
+    margin: 0; padding: 14px 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-all;
+    background: #fbfbfa; border-top: 1px solid var(--border);
+    max-height: 420px; overflow: auto;
+  }
+  .filename-row {
+    display: flex; gap: 8px; align-items: center;
+    padding: 12px 16px; border-top: 1px solid var(--border);
+    background: var(--bg-hover);
+  }
+  .filename-row label { font-size: 12px; color: var(--text-sub); white-space: nowrap; }
+  .filename-row input {
+    flex: 1; padding: 7px 10px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    font-family: ui-monospace, monospace; font-size: 12px;
+  }
+  .filename-row .ext { font-size: 12px; color: var(--text-faint); }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px);
+    background: #37352f; color: #fff; padding: 9px 16px; border-radius: var(--radius-sm);
+    font-size: 13px; opacity: 0; pointer-events: none; transition: .2s; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>Sims4 资源录入工具</h1>
+      <div class="sub">填写表单 → 生成 md → 下载 → 放入 content/ 对应分类目录</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnReset">清空表单</button>
+      <button class="btn primary" id="btnDownload">⬇ 生成并下载 MD</button>
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <!-- 左：粘贴回填 -->
+    <section class="panel paste-area">
+      <div class="panel-head">
+        <h2>载入已有 MD（编辑模式）</h2>
+        <span style="font-size:12px;color:var(--text-faint)">可选</span>
+      </div>
+      <div class="panel-body">
+        <textarea id="pasteInput" placeholder="把已有的 md 全文粘贴到这里（含 --- frontmatter ---），然后点「解析回填」。&#10;&#10;---&#10;title: &quot;示例&quot;&#10;author: 某某&#10;category: 房屋分享&#10;tags:&#10;  - 免费&#10;link: https://...&#10;---&#10;&#10;正文内容……"></textarea>
+        <div class="paste-actions">
+          <button class="btn" id="btnParse">解析回填</button>
+          <button class="btn ghost" id="btnClearPaste">清空粘贴区</button>
+        </div>
+        <div class="paste-msg" id="pasteMsg"></div>
+      </div>
+    </section>
+
+    <!-- 右：表单 -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>资源信息</h2>
+        <span id="modeTag" style="font-size:12px;color:var(--text-faint)">新增模式</span>
+      </div>
+      <div class="panel-body">
+        <form id="form" class="form-grid" autocomplete="off">
+
+          <div class="field">
+            <label>标题 <span class="req">*</span></label>
+            <input type="text" id="f-title" placeholder="如：[9zlily] 房屋合集">
+          </div>
+
+          <div class="field">
+            <label>作者 <span class="req">*</span></label>
+            <input type="text" id="f-author" placeholder="如：9zlily">
+          </div>
+
+          <div class="field">
+            <label>分类 <span class="req">*</span></label>
+            <select id="f-category">
+              <option value="">请选择</option>
+              <option>房屋分享</option>
+              <option>家具CC</option>
+              <option>服装CC</option>
+              <option>作者推荐</option>
+              <option>模组推荐</option>
+              <option>实用工具</option>
+            </select>
+          </div>
+
+          <div class="field" id="field-authorCategory" style="display:none;">
+            <label>作者子分类</label>
+            <select id="f-authorCategory">
+              <option value="">请选择</option>
+              <option>房屋作者</option>
+              <option>家具作者</option>
+              <option>服装作者</option>
+              <option>动画作者</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>标签</label>
+            <input type="text" id="f-tags" placeholder="逗号分隔，如：免费, nocc">
+            <div class="hint">英文逗号或中文逗号均可</div>
+          </div>
+
+          <div class="field">
+            <label>游戏版本</label>
+            <input type="text" id="f-gameVer" placeholder="可空，如：1.109">
+          </div>
+
+          <div class="field full">
+            <label>链接 <span class="req">*</span></label>
+            <input type="text" id="f-link" placeholder="https://...">
+          </div>
+
+          <div class="field full">
+            <label>账号ID</label>
+            <input type="text" id="f-code" placeholder="可空，如：4968732647">
+          </div>
+
+          <div class="field full">
+            <label>封面</label>
+            <div class="cover-row">
+              <input type="text" id="f-cover" placeholder="外链 URL，或点右侧选择本地图片">
+              <button type="button" class="btn" id="btnPickImage">📁 本地图片</button>
+              <button type="button" class="btn ghost" id="btnClearCover">清除</button>
+            </div>
+            <input type="file" id="coverFile" accept="image/*" hidden>
+            <div class="cover-preview" id="coverPreview" style="display:none;">
+              <img id="coverThumb" alt="">
+              <div class="cover-meta" id="coverMeta"></div>
+            </div>
+            <div class="hint">外链原样写入；本地图片会转 base64 内联进 md（体积会变大）</div>
+          </div>
+
+          <div class="field full">
+            <label>详情正文（md）</label>
+            <textarea id="f-desc" placeholder="资源详情。支持 ## 标题、- 列表、1. 列表等简单 Markdown。&#10;卡片摘要会自动截取正文前 80 字。"></textarea>
+            <div class="hint">正文即详情；卡片摘要自动截取，无需单独填</div>
+          </div>
+
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- 预览 + 文件名 + 下载 -->
+  <section class="panel" style="margin-top:20px;">
+    <div class="panel-head">
+      <h2>MD 实时预览</h2>
+      <span style="font-size:12px;color:var(--text-faint)">最终写入文件的内容</span>
+    </div>
+    <div class="filename-row">
+      <label>文件名：</label>
+      <input type="text" id="filename" placeholder="自动生成，可手动修改">
+      <span class="ext">.md</span>
+    </div>
+    <pre class="preview-pre" id="preview"></pre>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   状态
+========================================================= */
+const state = {
+  coverData: ""   // 本地图片的 data URI；外链则留空，直接用输入框值
+};
+
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   工具
+========================================================= */
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+function escapeYaml(str) {
+  const s = String(str ?? "");
+  if (s === "") return '""';
+  if (/[:#\-\?\[\]\{\},&*!|>'"%@`]/.test(s) || /^\s|\s$/.test(s) || s.includes("\n")) {
+    return JSON.stringify(s);
+  }
+  return s;
+}
+
+function parseTags(str) {
+  return String(str || "")
+    .split(/[,，]/)
+    .map(t => t.trim())
+    .filter(Boolean);
+}
+
+/* =========================================================
+   生成 MD
+========================================================= */
+function buildFrontmatter() {
+  const lines = [];
+  const get = id => $(id).value.trim();
+
+  lines.push(`title: ${escapeYaml(get("f-title"))}`);
+  lines.push(`author: ${escapeYaml(get("f-author"))}`);
+  lines.push(`category: ${escapeYaml(get("f-category"))}`);
+
+  const cat = get("f-category");
+  if (cat === "作者推荐") {
+    lines.push(`authorCategory: ${escapeYaml(get("f-authorCategory"))}`);
+  }
+
+  const tags = parseTags(get("f-tags"));
+  if (tags.length) {
+    lines.push("tags:");
+    tags.forEach(t => lines.push(`  - ${escapeYaml(t)}`));
+  } else {
+    lines.push('tags: []');
+  }
+
+  lines.push(`link: ${escapeYaml(get("f-link"))}`);
+
+  const cover = state.coverData || get("f-cover");
+  lines.push(`cover: ${escapeYaml(cover)}`);
+
+  lines.push(`gameVer: ${escapeYaml(get("f-gameVer"))}`);
+  lines.push(`code: ${escapeYaml(get("f-code"))}`);
+
+  return lines.join("\n");
+}
+
+function buildMD() {
+  const body = $("f-desc").value.trim();
+  return `---\n${buildFrontmatter()}\n---\n\n${body}\n`;
+}
+
+/* =========================================================
+   文件名自动生成
+========================================================= */
+function stripTitlePrefix(title) {
+  // 去掉 "[作者]" 前缀
+  let t = String(title || "").trim();
+  t = t.replace(/^\[[^\]]+\]\s*/, "");
+  // 去掉 "作者推荐 - " 前缀（保留后面的名字）
+  t = t.replace(/^作者推荐\s*[-—–]\s*/, "");
+  return t.trim();
+}
+
+function sanitizeFilename(name) {
+  return String(name || "")
+    .replace(/[\/\\:*?"<>|\s]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function buildFilename() {
+  const author = $("f-author").value.trim();
+  const title = stripTitlePrefix($("f-title").value.trim());
+
+  let base = "";
+  if (author && title) base = `${author}-${title}`;
+  else if (author) base = author;
+  else if (title) base = title;
+  else base = "untitled";
+
+  return sanitizeFilename(base) || "untitled";
+}
+
+/* =========================================================
+   实时更新预览 & 文件名
+========================================================= */
+let filenameManuallyEdited = false;
+
+function updatePreview() {
+  $("preview").textContent = buildMD();
+
+  if (!filenameManuallyEdited) {
+    $("filename").value = buildFilename();
+  }
+
+  // 作者推荐时显示子分类
+  $("field-authorCategory").style.display =
+    $("f-category").value === "作者推荐" ? "" : "none";
+}
+
+/* =========================================================
+   解析粘贴的 MD（回填）
+========================================================= */
+function parseFrontmatter(text) {
+  const src = String(text || "").replace(/\r\n/g, "\n");
+  if (!src.startsWith("---")) {
+    throw new Error("缺少 frontmatter（开头应为 ---）");
+  }
+  const lines = src.split("\n");
+  let end = -1;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === "---" || lines[i].trim() === "...") {
+      end = i; break;
+    }
+  }
+  if (end === -1) throw new Error("frontmatter 未闭合（缺少结尾 ---）");
+
+  const meta = {};
+  let currentListKey = null;
+
+  for (let i = 1; i < end; i++) {
+    const line = lines[i];
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+
+    const listMatch = line.match(/^\s*-\s*(.*)$/);
+    if (listMatch && currentListKey) {
+      meta[currentListKey].push(stripYaml(listMatch[1]));
+      continue;
+    }
+
+    const kv = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+    if (!kv) continue;
+
+    const key = kv[1].trim();
+    const rawVal = kv[2].trim();
+
+    if (rawVal === "") {
+      meta[key] = [];
+      currentListKey = key;
+    } else if (rawVal === "[]") {
+      meta[key] = [];
+      currentListKey = null;
+    } else {
+      meta[key] = stripYaml(rawVal);
+      currentListKey = null;
+    }
+  }
+
+  const body = lines.slice(end + 1).join("\n").replace(/^\n+/, "");
+  return { meta, body };
+}
+
+function stripYaml(v) {
+  v = String(v).trim();
+  if (v.length >= 2 && v[0] === v[v.length - 1] && (v[0] === '"' || v[0] === "'")) {
+    if (v[0] === '"') {
+      try { return JSON.parse(v); } catch (e) { return v.slice(1, -1); }
+    }
+    return v.slice(1, -1);
+  }
+  return v;
+}
+
+function fillForm(meta, body) {
+  const set = (id, val) => { $(id).value = val ?? ""; };
+
+  set("f-title", meta.title);
+  set("f-author", meta.author);
+  set("f-category", meta.category);
+  set("f-authorCategory", meta.authorCategory);
+  set("f-gameVer", meta.gameVer);
+  set("f-link", meta.link);
+  set("f-code", meta.code);
+
+  const tags = Array.isArray(meta.tags) ? meta.tags.join(", ") : (meta.tags || "");
+  set("f-tags", tags);
+
+  // 封面
+  const cover = meta.cover || "";
+  state.coverData = "";
+  if (cover.startsWith("data:")) {
+    state.coverData = cover;
+    $("f-cover").value = "";
+    showCoverPreview(cover);
+  } else {
+    $("f-cover").value = cover;
+    if (cover) showCoverPreview(cover);
+    else hideCoverPreview();
+  }
+
+  set("f-desc", body.trim());
+
+  // 手动改过文件名？粘贴回填时重置为自动
+  filenameManuallyEdited = false;
+
+  updatePreview();
+  $("modeTag").textContent = "编辑模式";
+}
+
+/* =========================================================
+   封面
+========================================================= */
+function showCoverPreview(src) {
+  $("coverThumb").src = src;
+  $("coverPreview").style.display = "flex";
+
+  if (src.startsWith("data:")) {
+    const approxBytes = Math.round((src.length - src.indexOf(",")) * 0.75);
+    const kb = (approxBytes / 1024).toFixed(0);
+    const meta = $("coverMeta");
+    meta.textContent = `本地图片已内联 · 约 ${kb} KB`;
+    meta.className = "cover-meta" + (approxBytes > 500 * 1024 ? " warn" : "");
+  } else {
+    const meta = $("coverMeta");
+    meta.textContent = "外链封面：" + src.slice(0, 60) + (src.length > 60 ? "…" : "");
+    meta.className = "cover-meta";
+  }
+}
+
+function hideCoverPreview() {
+  $("coverPreview").style.display = "none";
+  $("coverThumb").removeAttribute("src");
+}
+
+/* =========================================================
+   事件绑定
+========================================================= */
+function bindEvents() {
+  // 表单任意变化 → 更新预览 + 文件名
+  $("form").addEventListener("input", updatePreview);
+  $("form").addEventListener("change", updatePreview);
+
+  // 文件名手动编辑
+  $("filename").addEventListener("input", () => {
+    filenameManuallyEdited = true;
+  });
+
+  // 封面本地图片
+  $("btnPickImage").addEventListener("click", () => $("coverFile").click());
+
+  $("coverFile").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast("图片超过 2MB，建议压缩后再用");
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.coverData = reader.result;
+      $("f-cover").value = "";
+      showCoverPreview(reader.result);
+      updatePreview();
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  $("btnClearCover").addEventListener("click", () => {
+    state.coverData = "";
+    $("f-cover").value = "";
+    hideCoverPreview();
+    updatePreview();
+  });
+
+  // 外链封面输入时清掉本地图片状态
+  $("f-cover").addEventListener("input", e => {
+    const v = e.target.value.trim();
+    if (v) {
+      state.coverData = "";
+      showCoverPreview(v);
+    } else {
+      hideCoverPreview();
+    }
+  });
+
+  // 解析回填
+  $("btnParse").addEventListener("click", () => {
+    const raw = $("pasteInput").value;
+    const msg = $("pasteMsg");
+    if (!raw.trim()) {
+      msg.textContent = "请先粘贴 md 内容";
+      msg.className = "paste-msg err";
+      return;
+    }
+    try {
+      const { meta, body } = parseFrontmatter(raw);
+      fillForm(meta, body);
+      msg.textContent = "✓ 已回填表单";
+      msg.className = "paste-msg ok";
+      showToast("已回填");
+    } catch (err) {
+      msg.textContent = "解析失败：" + err.message;
+      msg.className = "paste-msg err";
+    }
+  });
+
+  $("btnClearPaste").addEventListener("click", () => {
+    $("pasteInput").value = "";
+    $("pasteMsg").textContent = "";
+    $("pasteMsg").className = "paste-msg";
+  });
+
+  // 清空表单
+  $("btnReset").addEventListener("click", () => {
+    if (!confirm("确定清空所有字段？")) return;
+    $("form").reset();
+    state.coverData = "";
+    hideCoverPreview();
+    filenameManuallyEdited = false;
+    $("modeTag").textContent = "新增模式";
+    $("pasteInput").value = "";
+    $("pasteMsg").textContent = "";
+    updatePreview();
+  });
+
+  // 下载
+  $("btnDownload").addEventListener("click", () => {
+    if (!$("f-title").value.trim()) {
+      showToast("请填写标题"); return;
+    }
+    if (!$("f-author").value.trim()) {
+      showToast("请填写作者"); return;
+    }
+    if (!$("f-category").value) {
+      showToast("请选择分类"); return;
+    }
+    if (!$("f-link").value.trim()) {
+      showToast("请填写链接"); return;
+    }
+
+    const content = buildMD();
+    let name = $("filename").value.trim() || buildFilename();
+    if (!name.endsWith(".md")) name += ".md";
+
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showToast("已下载：" + name);
+  });
+
+  // 快捷键 Ctrl+S 下载
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      $("btnDownload").click();
+    }
+  });
+}
+
+/* =========================================================
+   启动
+========================================================= */
+function init() {
+  bindEvents();
+  updatePreview();
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
