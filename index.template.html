@@ -354,7 +354,6 @@
 <body>
 
 <div class="wrap">
-  <!-- 顶部 -->
   <header class="site">
     <div class="site-title">
       <span class="emoji" id="siteEmoji">📚</span>
@@ -363,7 +362,6 @@
     <div class="site-sub" id="siteSub">按分类筛选，点击卡片查看链接</div>
   </header>
 
-  <!-- 搜索 -->
   <div class="search-bar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <circle cx="11" cy="11" r="7"></circle>
@@ -372,17 +370,14 @@
     <input id="searchInput" type="text" placeholder="搜索标题、标签、简介…" />
   </div>
 
-  <!-- 公告 -->
   <div class="callout" id="noticeBox">
     <span class="icon">⚠️</span>
     <span id="noticeText"></span>
   </div>
 
-  <!-- 分类 Tabs -->
   <nav class="tabs" id="tabs"></nav>
   <nav class="subtabs" id="subtabs" aria-label="作者分类" hidden></nav>
 
-  <!-- 工具行 -->
   <div class="toolbar">
     <div style="display:flex; align-items:center; gap:12px;">
       <div>
@@ -395,16 +390,12 @@
     </div>
   </div>
 
-  <!-- 内容区 -->
   <div id="content"></div>
-
-  <!-- 分页 -->
   <div class="pagination" id="pagination"></div>
 
   <footer class="site">本站仅作公开索引 · 资源版权归原作者所有</footer>
 </div>
 
-<!-- 详情抽屉 -->
 <div class="overlay" id="overlay"></div>
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
@@ -414,7 +405,6 @@
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
 
-<!-- 图片放大预览 -->
 <div class="image-preview" id="imagePreview" role="dialog" aria-modal="true" aria-label="图片预览" hidden>
   <button class="image-preview-close" id="imagePreviewClose" aria-label="关闭图片预览">✕</button>
   <img id="previewImage" alt="" />
@@ -424,14 +414,13 @@
 "use strict";
 
 /* =========================================================
-   数据：构建时由 build.py 读取 content/*.md 注入
-   结构：{ site: {...}, items: [...] }
+   数据：构建时由 build.py 注入
+   - 本地版（index.html）：cover 原样引用，读项目根 assets/
+   - 发布版（docs/index.html）：cover 已由 build.py 复制到 docs/assets/
+     并改写为相对 docs 的路径
 ========================================================= */
 const DATA = __DATA__;
 
-/* =========================================================
-   状态
-========================================================= */
 const state = {
   data: DATA,
   category: (DATA.site && DATA.site.categories && DATA.site.categories[0]) || "全部",
@@ -443,9 +432,6 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
-/* =========================================================
-   站点元信息
-========================================================= */
 function initSiteMeta() {
   const s = state.data.site || {};
   $("siteEmoji").textContent = s.emoji || "📚";
@@ -457,9 +443,6 @@ function initSiteMeta() {
   }
 }
 
-/* =========================================================
-   过滤
-========================================================= */
 function getFiltered() {
   const q = state.query.trim().toLowerCase();
   return state.data.items.filter((it) => {
@@ -475,9 +458,6 @@ function getFiltered() {
   });
 }
 
-/* =========================================================
-   渲染：Tabs
-========================================================= */
 function renderTabs() {
   const cats = state.data.site.categories || [];
   const box = $("tabs");
@@ -510,9 +490,6 @@ function renderTabs() {
   }
 }
 
-/* =========================================================
-   卡片 HTML
-========================================================= */
 function coverHTML(it, cls) {
   if (it.cover) {
     return `<div class="${cls}"><img src="${escapeHTML(it.cover)}" alt="" loading="lazy"></div>`;
@@ -530,7 +507,6 @@ function authorHTML(it) {
   return `<div class="card-author">作者：${escapeHTML(it.author || "未填写")}</div>`;
 }
 
-/* 卡片摘要：把 Markdown 详情压成纯文本，截取前 80 字 */
 function plainDesc(it) {
   const raw = String(it.desc || "")
     .replace(/^#+\s*/gm, "")
@@ -569,9 +545,6 @@ function rowHTML(it, idx) {
     </div>`;
 }
 
-/* =========================================================
-   主渲染
-========================================================= */
 function render() {
   renderTabs();
   $("viewSwitch").hidden = state.category === "作者推荐";
@@ -603,9 +576,6 @@ function render() {
   renderPagination(totalPages);
 }
 
-/* =========================================================
-   分页
-========================================================= */
 function renderPagination(totalPages) {
   const box = $("pagination");
   box.innerHTML = "";
@@ -633,9 +603,6 @@ function renderPagination(totalPages) {
   box.appendChild(next);
 }
 
-/* =========================================================
-   详情抽屉
-========================================================= */
 function openDrawer(idx) {
   const it = state.data.items[idx];
   if (!it) return;
@@ -695,7 +662,6 @@ function closeDrawer() {
   document.body.style.overflow = "";
 }
 
-/* 简易 Markdown：## 标题 / - 列表 / 1. 列表 / 段落 */
 function renderDetail(md) {
   const lines = String(md || "").split("\n");
   let html = "", listType = null;
@@ -722,18 +688,12 @@ function renderDetail(md) {
   return html;
 }
 
-/* =========================================================
-   工具
-========================================================= */
 function escapeHTML(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-/* =========================================================
-   事件绑定
-========================================================= */
 let searchTimer;
 $("searchInput").addEventListener("input", (e) => {
   clearTimeout(searchTimer);
@@ -763,9 +723,6 @@ document.addEventListener("keydown", (e) => {
   else closeDrawer();
 });
 
-/* =========================================================
-   启动（数据已在构建时注入，无需 fetch）
-========================================================= */
 initSiteMeta();
 render();
 </script>
