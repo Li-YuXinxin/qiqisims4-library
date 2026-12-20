@@ -441,6 +441,14 @@
             </div>
 
             <div class="field">
+              <label>类型</label>
+              <select id="f-type">
+                <option value="">普通</option>
+                <option>合集</option>
+              </select>
+            </div>
+
+            <div class="field">
               <label>标签</label>
               <input type="text" id="f-tags" placeholder="逗号分隔，如：免费, nocc">
             </div>
@@ -556,6 +564,14 @@
               <option>家具作者</option>
               <option>服装作者</option>
               <option>动画作者</option>
+            </select>
+          </div>
+
+          <div class="field" data-field="type">
+            <label>类型</label>
+            <select id="b-type">
+              <option value="">普通</option>
+              <option>合集</option>
             </select>
           </div>
 
@@ -675,6 +691,7 @@ const ALL_FIELDS = [
   { key: "author", label: "作者", required: true },
   { key: "category", label: "分类", required: true },
   { key: "authorCategory", label: "作者子分类", required: false },
+  { key: "type", label: "类型", required: false },
   { key: "tags", label: "标签", required: false },
   { key: "gameVer", label: "游戏版本", required: false },
   { key: "code", label: "账号ID", required: false },
@@ -833,6 +850,10 @@ function buildSingleFrontmatter() {
 
   if (get("f-category") === "作者推荐") {
     lines.push(`authorCategory: ${escapeYaml(get("f-authorCategory"))}`);
+  }
+
+  if (get("f-type")) {
+    lines.push(`type: ${escapeYaml(get("f-type"))}`);
   }
 
   const tags = parseTags(get("f-tags"));
@@ -994,6 +1015,7 @@ function fillSingleForm(meta, body) {
   set("f-author", meta.author);
   set("f-category", meta.category);
   set("f-authorCategory", meta.authorCategory);
+  set("f-type", meta.type);
   set("f-gameVer", meta.gameVer);
   set("f-link", meta.link);
   set("f-code", meta.code);
@@ -1017,7 +1039,7 @@ function fillSingleForm(meta, body) {
 function emptyRow() {
   return {
     title: "", link: "", cover: "",
-    author: "", category: "", authorCategory: "",
+    author: "", category: "", authorCategory: "", type: "",
     tags: "", gameVer: "", code: "", desc: "",
     descOverride: "",
     filename: "",
@@ -1276,6 +1298,7 @@ function buildBatchMD(idx) {
     author: state.perRowFields.includes("author") ? (row.author || "") : getCommon("b-author"),
     category: state.perRowFields.includes("category") ? (row.category || "") : getCommon("b-category"),
     authorCategory: state.perRowFields.includes("authorCategory") ? (row.authorCategory || "") : getCommon("b-authorCategory"),
+    type: state.perRowFields.includes("type") ? (row.type || "") : getCommon("b-type"),
     tags: state.perRowFields.includes("tags") ? parseTags(row.tags) : parseTags(getCommon("b-tags")),
     gameVer: state.perRowFields.includes("gameVer") ? (row.gameVer || "") : getCommon("b-gameVer"),
     code: state.perRowFields.includes("code") ? (row.code || "") : getCommon("b-code"),
@@ -1290,6 +1313,10 @@ function buildBatchMD(idx) {
 
   if (item.category === "作者推荐") {
     lines.push(`authorCategory: ${escapeYaml(item.authorCategory)}`);
+  }
+
+  if (item.type) {
+    lines.push(`type: ${escapeYaml(item.type)}`);
   }
 
   if (item.tags.length) {
@@ -1598,7 +1625,7 @@ function bindEvents() {
   });
 
   // ========== 批量 ==========
-  const commonInputs = ["b-author", "b-category", "b-authorCategory", "b-tags", "b-gameVer", "b-code", "b-desc"];
+  const commonInputs = ["b-author", "b-category", "b-authorCategory", "b-type", "b-tags", "b-gameVer", "b-code", "b-desc"];
   commonInputs.forEach(id => {
     $(id).addEventListener("input", () => {
       renderCommonFieldsVisibility();
@@ -1660,7 +1687,7 @@ function bindEvents() {
     } else {
       state.rows = [emptyRow()];
       state.selectedRowIdx = -1;
-      ["b-author", "b-category", "b-authorCategory", "b-tags", "b-gameVer", "b-code", "b-desc"].forEach(id => $(id).value = "");
+      ["b-author", "b-category", "b-authorCategory", "b-type", "b-tags", "b-gameVer", "b-code", "b-desc"].forEach(id => $(id).value = "");
       renderBatchTable();
       renderBatchPreview();
     }

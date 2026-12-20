@@ -2,6 +2,7 @@
 title: "[HXDD_刀刀] 房屋合集"
 author: HXDD_刀刀
 category: 房屋分享
+type: 合集
 tags:
   - 免费
 link: "https://www.sglynp.com/t153309"

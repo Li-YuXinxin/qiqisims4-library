@@ -1,6 +1,8 @@
 ---
 title: "【Nezakan2048原创】NOCC,中式古楼"
 author: Nezakan2048
+tags:
+  - 免费
 category: 房屋分享
 tags: []
 link: "https://www.sglynp.com/t56158"

@@ -301,6 +301,10 @@ function itemToMD(item) {
     lines.push(`authorCategory: ${escapeYaml(item.authorCategory)}`);
   }
 
+  if (item.type) {
+    lines.push(`type: ${escapeYaml(item.type)}`);
+  }
+
   const tags = Array.isArray(item.tags) ? item.tags : [];
   if (tags.length) {
     lines.push("tags:");

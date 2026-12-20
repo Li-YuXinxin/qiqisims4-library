@@ -2,6 +2,7 @@
 title: "[9zlily] 房屋合集"
 author: 9zlily
 category: 房屋分享
+type: 合集
 tags:
   - 付费
 link: "https://afdian.com/bundle/513121005da011ee994152540025c377"

@@ -215,6 +215,7 @@ def parse_markdown(path: Path, cover_rewriter=None):
         "title": str(meta.get("title") or path.stem).strip(),
         "author": str(meta.get("author") or "").strip(),
         "category": str(meta.get("category") or "").strip(),
+        "type": str(meta.get("type") or "").strip(),
         "tags": meta.get("tags") if isinstance(meta.get("tags"), list) else [],
         "link": str(meta.get("link") or "").strip(),
         "cover": cover,
